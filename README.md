@@ -1,0 +1,156 @@
+<p align="center">
+  <img src="media/banner.svg" width="100%" alt="MilkBrume2. The Brume 2, unlocked. For the GL-MT2500 and MT2500A: the quiet gateway. Coming Soon.">
+</p>
+
+<p align="center">
+  <b>A quiet gateway that keeps the fog outside.</b><br>
+  No Wi-Fi, no fan, no account, no cloud. Just your network, guarded.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/status-Coming%20Soon%E2%84%A2-ffd866?style=flat-square&labelColor=2d2a2e" alt="Coming Soon">
+  <a href="https://openwrt.org"><img src="https://img.shields.io/badge/base-OpenWrt-78dce8?style=flat-square&labelColor=2d2a2e" alt="Based on OpenWrt"></a>
+  <a href="https://milkflint.dk/demo4/"><img src="https://img.shields.io/badge/taste%20it-live%20demo-a9dc76?style=flat-square&labelColor=2d2a2e" alt="Live demo"></a>
+  <a href="https://milkflint.dk"><img src="https://img.shields.io/badge/website-milkflint.dk-ab9df2?style=flat-square&labelColor=2d2a2e" alt="milkflint.dk"></a>
+</p>
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> Coming Soon™</h2>
+
+The **GL.iNet Brume 2 (`GL-MT2500` and `GL-MT2500A`)** has no Wi-Fi, and that is the point: it stands between the internet and everything you own. **MilkBrume2** will be open-source firmware for it: stock **OpenWrt** and the smooth UI of the Flints, without the Wi-Fi pages it does not need.
+
+It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)** does: new features and fixes are made there first, and then they trickle down to here.
+
+<table>
+  <tr>
+    <td width="50%"><a href="https://milkflint.dk/demo4/#/dashboard"><img src="media/home.png" alt="Home: ping, internet, Wi-Fi, and devices"></a></td>
+    <td width="50%"><a href="https://milkflint.dk/demo4/#/vlans"><img src="media/vlans.png" alt="VLANs and Ports: a map of the sockets on the router"></a></td>
+  </tr>
+</table>
+
+<p align="center"><sub>This is MilkFlint4, where it all comes from. <b><a href="https://milkflint.dk/demo4/">▶ Click around in the live demo</a></b>, no router needed.</sub></p>
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-fc9867?style=flat-square" alt=""> What we want to bring to the Brume 2</h2>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <p><b>🛡️ Block the bad stuff</b><br>
+      <b>banIP</b> stops known attackers at the door, and <b>AdGuard Home</b> stops ads and trackers for the whole house.</p>
+    </td>
+    <td width="50%" valign="top">
+      <p><b>🔐 The VPN box</b><br>
+      <b>Burrow VPN</b>, <b>WireGuard</b>, and <b>Tailscale</b>, for the whole network or for one device, with a kill switch.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <p><b>🏠 Come home from anywhere</b><br>
+      Your own WireGuard server, set up with a QR code. <b>Cloudflare Tunnel</b> when your line has no public address.</p>
+    </td>
+    <td width="50%" valign="top">
+      <p><b>🔀 VLANs you can understand</b><br>
+      Keep guests, cameras, and <b>IoT</b> away from the rest, on a map of the ports.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <p><b>🎮 Low ping under load</b><br>
+      <b>Smart Queue</b> (CAKE) in front of any router or access point you already have.</p>
+    </td>
+    <td width="50%" valign="top">
+      <p><b>🛟 You can’t lock yourself out</b><br>
+      A change that cuts you off goes back by itself, and snapshots take you back to settings that worked.</p>
+    </td>
+  </tr>
+</table>
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-78dce8?style=flat-square" alt=""> The router</h2>
+
+<table>
+  <tr>
+    <th width="150"></th>
+    <th align="left">GL.iNet Brume 2 (<code>GL-MT2500 / A</code>)</th>
+  </tr>
+  <tr>
+    <td width="150"><b>Processor</b></td>
+    <td>MediaTek MT7981B (Filogic 820), 2 × Arm Cortex-A53 at 1.3 GHz</td>
+  </tr>
+  <tr>
+    <td width="150"><b>Memory</b></td>
+    <td>1 GB DDR4</td>
+  </tr>
+  <tr>
+    <td width="150"><b>Storage</b></td>
+    <td>8 GB eMMC</td>
+  </tr>
+  <tr>
+    <td width="150"><b>Wi-Fi</b></td>
+    <td>None</td>
+  </tr>
+  <tr>
+    <td width="150"><b>WAN</b></td>
+    <td>1 × 2.5 Gbit/s</td>
+  </tr>
+  <tr>
+    <td width="150"><b>LAN</b></td>
+    <td>1 × 1 Gbit/s</td>
+  </tr>
+  <tr>
+    <td width="150"><b>USB</b></td>
+    <td>1 × USB 3.0, for a disk, a modem, or a phone</td>
+  </tr>
+  <tr>
+    <td width="150"><b>Controls</b></td>
+    <td>Reset button</td>
+  </tr>
+  <tr>
+    <td width="150"><b>Case</b></td>
+    <td><code>GL-MT2500</code>: plastic · <code>GL-MT2500A</code>: aluminium</td>
+  </tr>
+  <tr>
+    <td width="150"><b>OpenWrt</b></td>
+    <td><code>mediatek/filogic</code>, <code>glinet_gl-mt2500</code> and <code>glinet_gl-mt2500-airoha</code></td>
+  </tr>
+</table>
+
+> [!NOTE]
+> **There are two kinds inside.** The chip of the 2.5G port is from MaxLinear or from Airoha, and each needs its own image. We will show how to find out which one you have.
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-ffd866?style=flat-square" alt=""> The road to milk</h2>
+
+- [x] 🧪 Prove it on one router: **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**
+- [x] 👯 Prove it can move to another: **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)**
+- [x] 🐧 OpenWrt supports the Brume 2
+- [x] 🔍 Teach the UI to find out what a router can do
+- [ ] 🔧 Build the first images for the `GL-MT2500` and `GL-MT2500A`: one for each 2.5G chip
+- [ ] 🧩 A home page for a router without Wi-Fi
+- [ ] 🧭 A safe way back to the GL.iNet firmware
+- [ ] 🤖 Test every change by itself, before it gets to your router
+- [ ] 🤝 First testers with a Brume 2
+- [ ] 🚀 First release
+- [ ] 🥛 Milk for everyone :D :D
+
+There is nothing to flash yet, and no date. It comes when it is smooth.
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> The milk family</h2>
+
+| Firmware | Router | What it is | Status |
+|---|---|---|---|
+| [MilkFlint4](https://github.com/REFFIXX/MilkFlint4) | Flint 4 (`GL-BE14000`) | Wi-Fi 7 router, where it all starts | **[Ready](https://github.com/REFFIXX/MilkFlint4/releases/latest)** |
+| [MilkFlint2](https://github.com/REFFIXX/MilkFlint2) | Flint 2 (`GL-MT6000`) | Wi-Fi 6 router | **[Ready](https://github.com/REFFIXX/MilkFlint2/releases/latest)** |
+| [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX) | Beryl AX (`GL-MT3000`) | Travel router with Wi-Fi 6 | Coming Soon™ |
+| [MilkBeryl](https://github.com/REFFIXX/MilkBeryl) | Beryl (`GL-MT1300`) | Small travel router with a microSD slot | Coming Soon™ |
+| **MilkBrume2** | Brume 2 (`GL-MT2500 / A`) | Security gateway without Wi-Fi | You are here |
+| [MilkUI](https://github.com/REFFIXX/MilkUI) | Any OpenWrt router | The UI as a package | Coming Soon™ |
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Want to help?</h2>
+
+- ⭐ **Star the repo** to hear when the milk is served.
+- 💬 **[Open an issue](https://github.com/REFFIXX/MilkBrume2/issues)** if you have a Brume 2 and want to test, or to tell us what you would miss the most.
+
+<br>
+
+<p align="center">
+  <b>Smooth. Milky. AMAZE AMAZE.</b><br>
+  <sub>MilkBrume2 is a community project for <a href="https://openwrt.org">OpenWrt</a>, and not made by GL.iNet or the OpenWrt project.</sub>
+</p>
