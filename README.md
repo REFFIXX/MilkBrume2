@@ -18,7 +18,7 @@
 
 The **GL.iNet Brume 2 (`GL-MT2500` and `GL-MT2500A`)** has no Wi-Fi, and that is the point: it stands between the internet and everything you own. **MilkBrume2** is open-source firmware for it: stock **OpenWrt** and the smooth UI of the Flints, without the Wi-Fi pages it does not need.
 
-**MilkBrume2 0.9.0** is the first **beta**. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.0.md).
+**MilkBrume2 0.9.1** is a **beta**. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.1.md).
 
 It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)** does: new features and fixes are made there first, and then they trickle down to here.
 

@@ -51,3 +51,4 @@ sqm off
 tailscale off
 usbmode on
 wsdd2 off
+milkflint-wifi-uplink on

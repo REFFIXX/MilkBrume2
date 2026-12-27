@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils';
 import { UsbModemCard } from '../modem/card';
 import { internetQueue } from '../sqm/model';
 import { withSqmSync } from '../sqm/sync';
+import { WifiUplinkCard } from '../wifi-uplink/card';
 import { explain } from '@/components/explain';
 import { type ClientIdMode, hexToText, textToHex } from './client-id';
 import { Answer, AnswerCell, Figure, GoLink } from '@/components/page-kit';
@@ -308,6 +309,7 @@ export function InternetPage(): ReactElement {
           }}
         />
         <UsbModemCard busy={state.phase === 'applying'} />
+        <WifiUplinkCard busy={state.phase === 'applying'} />
         {error !== undefined && data === undefined ? (
           <LoadError error={error} retry={reload} />
         ) : loading || form === undefined ? (

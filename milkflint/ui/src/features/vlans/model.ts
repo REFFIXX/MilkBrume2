@@ -26,7 +26,7 @@ import {
 } from '../dns/device-dns';
 import { addIntercept, interceptOn, isInterceptSection } from '../dns/intercept';
 import { wanPort } from '../internet/model';
-import { GUEST_IDS } from '../wifi-guest/guest';
+import { GUEST_IDS, isGuestNetwork } from '../wifi-guest/guest';
 
 export type VlanKind = 'main' | 'guest' | 'custom' | 'external';
 export type PortBindMode = 'off' | 'untagged' | 'tagged';
@@ -1036,7 +1036,7 @@ function ensureFirewallForVlan(d: VlanDraft, id: string, zoneName: string, state
   const hadOwnDns = (state.networks.find((n) => n.id === d.id)?.dnsServers ?? '') !== '';
   if (ownDns) {
     if (hasIntercept) changes.push({ op: 'delete', config: 'firewall', section: intName });
-  } else if ((d.isNew || hadOwnDns) && state.dnsIntercept && (id === 'guest' || id === 'guest2' || id === 'guest3')) {
+  } else if ((d.isNew || hadOwnDns) && state.dnsIntercept && isGuestNetwork(id)) {
     if (!hasIntercept) changes.push(addIntercept(id));
   } else if ((d.isNew || hadOwnDns) && state.dnsIntercept) {
     if (!hasIntercept) {

@@ -1,0 +1,1 @@
+import{n as e}from"./twins-D4RXqmT0.js";import"./network-BLKEkbUf.js";var t={maxIntervalMs:6e4,minIntervalMs:0,minWake:64,flows:16,staFlows:8,trigger:`allow`};({...t}),{...t};function n(e){return e===`mlo`?`Multi-Link (MLO)`:e===`2g`?`2.4 GHz`:e===`5g`?`5 GHz`:e===`6g`?`6 GHz`:e}function r(t){return e(n(t.band),t.twin)}export{r as t};
