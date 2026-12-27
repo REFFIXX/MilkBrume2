@@ -1,0 +1,20 @@
+{
+	"milkflint-mesh": {
+		"description": "MilkBrume2 web interface: 802.11s mesh",
+		"read": {
+			"ubus": {
+				"milkflint.mesh": [ "status", "map" ],
+				"mesh11sd": [ "status", "version" ],
+				"service": [ "list" ]
+			},
+			"uci": [ "mesh11sd", "milkflint" ]
+		},
+		"write": {
+			"ubus": {
+				"milkflint.mesh": [ "reload", "sync" ],
+				"mesh11sd": [ "config_reload" ]
+			},
+			"uci": [ "mesh11sd", "milkflint" ]
+		}
+	}
+}

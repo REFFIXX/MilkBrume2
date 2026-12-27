@@ -1,0 +1,13 @@
+{
+	"milkflint-https": {
+		"description": "MilkBrume2 web interface: HTTPS",
+		"read": {
+			"ubus": { "milkflint.https": [ "status" ] },
+			"uci": [ "uhttpd" ]
+		},
+		"write": {
+			"ubus": { "milkflint.https": [ "renew" ] },
+			"uci": [ "uhttpd" ]
+		}
+	}
+}

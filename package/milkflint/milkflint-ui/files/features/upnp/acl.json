@@ -1,0 +1,13 @@
+{
+	"milkflint-upnp": {
+		"description": "MilkBrume2 web interface: UPnP",
+		"read": {
+			"ubus": { "milkflint.upnp": [ "mappings" ] },
+			"uci": [ "upnpd" ]
+		},
+		"write": {
+			"ubus": { "milkflint.upnp": [ "clear", "sync" ] },
+			"uci": [ "upnpd" ]
+		}
+	}
+}

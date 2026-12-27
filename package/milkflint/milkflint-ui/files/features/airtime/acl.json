@@ -1,0 +1,8 @@
+{
+	"milkflint-airtime": {
+		"description": "MilkBrume2 web interface: airtime fairness",
+		"read": {
+			"ubus": { "milkflint.airtime": [ "status" ] }
+		}
+	}
+}

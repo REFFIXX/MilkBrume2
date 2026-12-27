@@ -1,0 +1,8 @@
+{
+	"milkflint-network-devices": {
+		"description": "MilkBrume2 web interface: Network interfaces and device control",
+		"write": {
+			"ubus": { "milkflint.netiface": [ "action" ] }
+		}
+	}
+}

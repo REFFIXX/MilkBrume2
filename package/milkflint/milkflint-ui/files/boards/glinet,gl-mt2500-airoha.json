@@ -1,0 +1,7 @@
+{
+	"name": "GL.iNet Brume 2 (GL-MT2500 / A)",
+	"ports": [
+		{ "device": "eth0", "case": 1, "label": "WAN", "max": 2500, "chip": "Airoha 2.5G PHY" },
+		{ "device": "eth1", "case": 2, "label": "LAN", "max": 1000, "chip": "Built-in PHY" }
+	]
+}

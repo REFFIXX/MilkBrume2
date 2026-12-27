@@ -1,0 +1,13 @@
+{
+	"milkflint-luci-access": {
+		"description": "MilkBrume2 web interface: opt-in native LuCI",
+		"read": {
+			"ubus": { "milkflint.luci": [ "status", "apps", "language" ] },
+			"uci": [ "uhttpd", "milkflint" ]
+		},
+		"write": {
+			"ubus": { "milkflint.luci": [ "enable", "disable", "set_start", "set_language" ] },
+			"uci": [ "milkflint" ]
+		}
+	}
+}

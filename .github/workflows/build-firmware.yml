@@ -1,0 +1,419 @@
+name: Build GL-MT2500 firmware
+
+# Full OpenWrt world builds are expensive. Do not run on every main push
+# (docs/README merges were cancelling each other and racing release tags).
+# Manual runs only. A v* tag is built and released by build-openwrt.yml, which
+# also runs the feed, configure, and build steps of this file by their names.
+# A dispatch with publish=true creates the version tag and GitHub release
+# after the build succeeds. The publish job waits until Check MilkBrume2 is
+# green on this commit, and reruns that check once if it failed. Deleting
+# the check run does not count as a pass. Before feeds are fetched, upstream
+# watch compares AdGuard Home, usteer, mesh11sd, ubus, uci, netifd, hostapd,
+# mt76, and OpenWrt security advisories with milkflint/upstream-accepted.txt.
+# A tag push from this token does
+# not start another workflow run, so the release is published by the same run.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: After a successful build, create the version tag and GitHub release
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build glinet_gl-mt2500 (kernel 6.18)
+    runs-on: ubuntu-latest
+    env:
+      # OpenWrt's host ccache writes here by default. One full build has to
+      # fit, or the LLVM objects, which are compiled first, are evicted before
+      # the next run. The objects are not compressed here; the upload is.
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 6G
+      # The cross compiler is built again in every run, so its file time always
+      # differs and the default check would miss on every target object. The
+      # cache key below changes when the toolchain sources change.
+      CCACHE_COMPILERCHECK: "%compiler% -v"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Version, notes, and tag agree
+        run: |
+          python3 scripts/release-prep.py --check
+          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' milkflint/diffconfig)
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$cfg" ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match CONFIG_VERSION_NUMBER=${cfg} in milkflint/diffconfig"
+            exit 1
+          fi
+
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android || true
+          sudo docker image prune -af || true
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang-18 llvm-18 lld-18 flex bison g++ gawk \
+            gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev \
+            python3 python3-setuptools rsync unzip zlib1g-dev file wget cpio \
+            nodejs npm
+
+      - name: Restore OpenWrt downloads
+        id: dl-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: dl
+          key: dl-firmware-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            dl-firmware-${{ runner.os }}-
+
+      - name: Restore ccache
+        id: ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-firmware-v2-${{ runner.os }}-${{ hashFiles('toolchain/**', 'tools/llvm-bpf/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ccache-firmware-v2-${{ runner.os }}-${{ hashFiles('toolchain/**', 'tools/llvm-bpf/**') }}-
+
+      - name: Upstream packages, drivers, and security advisories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/upstream-watch.py
+
+      - name: Feeds (packages / luci / …)
+        run: |
+          ./scripts/feeds update -a || { sleep 30; ./scripts/feeds update -a; }
+          # MilkBrume2 patches on the pinned Burrow tree: native settings methods,
+          # and the Proton client version Proton currently accepts.
+          for patch in "$GITHUB_WORKSPACE"/package/milkflint/patches/feeds-burrow/*.patch; do
+            git -C feeds/burrow apply --check "$patch"
+            git -C feeds/burrow apply "$patch"
+          done
+          # GeoIP updater: BusyBox stat, github.com redirects, fetch timeout.
+          # Apply before the feed root is moved into luci-app-log-viewer/.
+          for patch in "$GITHUB_WORKSPACE"/package/milkflint/patches/feeds-logviewer/*.patch; do
+            git -C feeds/logviewer apply --check "$patch"
+            git -C feeds/logviewer apply "$patch"
+          done
+          # dnsproxy 0.87.1 lives in package/milkflint/dnsproxy. That core
+          # package is what the image builds; the packages-feed copy is not used.
+          grep -q 'PKG_VERSION:=0.87.1' package/milkflint/dnsproxy/Makefile
+          # One sqm-scripts commit past the feed: a failed queue start must
+          # come back as a failure. Quilt applies this when the package builds.
+          mkdir -p feeds/packages/net/sqm-scripts/patches
+          cp package/milkflint/patches/feeds-packages/sqm-scripts/*.patch \
+            feeds/packages/net/sqm-scripts/patches/
+          # Headless GL-MT2500 builds disable FFMPEG_LIBDRM/V4L2_M2M, so the
+          # packages feed's vf_deinterlace_v4l2m2m patch fails on missing
+          # <drm_fourcc.h> when libdrm is not staged.
+          rm -f feeds/packages/multimedia/ffmpeg/patches/140-vf-deinterlace-v4l2m2m.patch
+          # A Mac's Time Machine backup must not fill the system log.
+          mkdir -p feeds/packages/net/samba4/patches
+          cp package/milkflint/patches/feeds-packages/samba4/*.patch \
+            feeds/packages/net/samba4/patches/
+          # Multi-WAN: a line that dropped for a moment is used again. mwan3
+          # has no source to unpack, so its files are changed in the feed.
+          for patch in "$GITHUB_WORKSPACE"/package/milkflint/patches/feeds-packages/mwan3/*.patch; do
+            git -C feeds/packages apply --check "$patch"
+            git -C feeds/packages apply "$patch"
+          done
+          # luci-app-log-viewer is a package Makefile at the feed root. The
+          # feed scan only accepts a Makefile inside a package directory, and
+          # a root Makefile aborts the logviewer index, so defconfig drops it.
+          pkg=feeds/logviewer/luci-app-log-viewer
+          mkdir -p "$pkg"
+          find feeds/logviewer -mindepth 1 -maxdepth 1 \
+            ! -name luci-app-log-viewer ! -name packaging \
+            -exec mv {} "$pkg/" \;
+          rm -rf feeds/logviewer.tmp
+          ./scripts/feeds update -i logviewer
+          grep -q 'Package: luci-app-log-viewer' feeds/logviewer.index
+          # Install every package from the feeds this image uses. Host build
+          # tools such as node and golang-bootstrap are feed packages too, and
+          # a selected-package install leaves them out. The unused video feed
+          # stays out of feeds.conf.default so its Qt Kconfig cycle is not
+          # imported.
+          ./scripts/feeds install -a
+
+      - name: Bundle offline GeoIP + ASN (DB-IP Lite, CC BY 4.0)
+        run: |
+          mkdir -p files/usr/share/milkflint/geoip
+          cur_ym="$(date -u +%Y-%m)"
+          prev_ym="$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%m)"
+          # the marker is in every whole database, near its end
+          fetch_dbip() {
+            local kind="$1" dest="$2"
+            for ym in "$cur_ym" "$prev_ym"; do
+              local url="https://download.db-ip.com/free/dbip-${kind}-lite-${ym}.mmdb.gz"
+              echo "Trying ${url}"
+              if curl -fsSL --retry 3 --retry-delay 2 "$url" | gzip -dc > "${dest}.tmp" && tail -c 131072 "${dest}.tmp" | grep -qaF 'MaxMind.com'; then
+                mv "${dest}.tmp" "$dest"
+                chmod 0644 "$dest"
+                ls -lh "$dest"
+                return 0
+              fi
+              rm -f "${dest}.tmp"
+            done
+            echo "::warning::Could not fetch DB-IP ${kind} Lite; offline globe arcs will fall back to user MaxMind DB"
+            return 0
+          }
+          fetch_dbip country files/usr/share/milkflint/geoip/GeoLite2-Country.mmdb
+          fetch_dbip asn files/usr/share/milkflint/geoip/GeoLite2-ASN.mmdb
+
+      - name: Configure (GL-MT2500)
+        run: |
+          cp milkflint/diffconfig .config
+          make defconfig
+          # defconfig drops a package without a word
+          python3 scripts/check-image.py config milkflint/diffconfig .
+          python3 scripts/check-router.py
+          for opt in DEVEL AUTOREMOVE CCACHE TARGET_MULTI_PROFILE; do
+            if ! grep -qx "CONFIG_${opt}=y" .config; then
+              echo "::error::Missing CONFIG_${opt}=y in .config after make defconfig"
+              grep -E "CONFIG_${opt}(=| )" .config || true
+              exit 1
+            fi
+          done
+          for pkg in kmod-phy-airoha-en8811h airoha-en8811h-firmware f2fsck mkf2fs milkflint-ui burrow burrow-airvpn burrow-ivpn kmod-amneziawg amneziawg-tools mwan3 gre sqm-scripts kmod-sched-cake kmod-sched-flower kmod-sched-bpf kmod-sched-act-vlan kmod-ifb kmod-nft-tproxy kmod-nft-socket kmod-tcp-bbr uhttpd-mod-ucode samba4-server kmod-usb-storage minidlna miniupnpd-nftables banip adguardhome dnsmasq-full tailscale kmod-tun kmod-inet-diag kmod-netlink-diag kmod-gre6 luci-app-log-viewer libmaxminddb blkid sfdisk blockdev e2fsprogs exfat-mkfs; do
+            if ! grep -qx "CONFIG_PACKAGE_${pkg}=y" .config; then
+              echo "::error::Missing CONFIG_PACKAGE_${pkg}=y in .config after make defconfig"
+              grep -E "CONFIG_PACKAGE_${pkg}(=| )" .config || true
+              exit 1
+            fi
+          done
+
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" world V=s IGNORE_ERRORS='n m' 2>&1 | tee "$RUNNER_TEMP/build.log"
+          test -x staging_dir/host/bin/ccache
+          staging_dir/host/bin/ccache -s
+          du -sh .ccache || true
+          rootfs="$(realpath build_dir/target-*/root-mediatek)"
+          python3 scripts/check-image.py image milkflint/diffconfig . "$rootfs"
+          # only what this router has
+          python3 scripts/check-router.py image "$rootfs" bin/targets/mediatek/filogic/*-squashfs-*.bin
+          for f in lib/modules/*/air_en8811h.ko lib/firmware/airoha/EthMD32.dm.bin lib/firmware/airoha/EthMD32.DSP.bin lib/modules/*/tun.ko lib/modules/*/inet_diag.ko lib/modules/*/netlink_diag.ko lib/modules/*/cls_flower.ko lib/modules/*/cls_bpf.ko lib/modules/*/act_vlan.ko lib/modules/*/ip6_gre.ko lib/modules/*/nft_tproxy.ko lib/modules/*/nft_socket.ko lib/modules/*/tcp_bbr.ko usr/sbin/tailscaled usr/bin/flint4-geoip usr/sbin/mkfs.ext4 usr/sbin/mkfs.exfat usr/sbin/sfdisk usr/sbin/blkid www/milkflint/index.html usr/share/ucode/burrow/provider/airvpn.uc usr/share/ucode/burrow/provider/ivpn.uc etc/apk/keys/openwrt-snapshots.pem; do
+            if ! compgen -G "${rootfs}/${f}" >/dev/null; then
+              echo "::error::Missing required file in rootfs: ${f}"
+              exit 1
+            fi
+          done
+          distfeeds="${rootfs}/etc/apk/repositories.d/distfeeds.list"
+          if [ ! -f "$distfeeds" ]; then
+            echo "::error::Missing ${distfeeds}"
+            exit 1
+          fi
+          if grep -vE '^[[:space:]]*#' "$distfeeds" | grep -qE '/(burrow|logviewer)/packages\.adb'; then
+            echo "::error::distfeeds.list still lists a custom feed on the OpenWrt download server"
+            exit 1
+          fi
+          if ! grep -q 'linux-vpn-gui@7.0.0' "${rootfs}/usr/share/ucode/burrow/provider/proton/api.uc"; then
+            echo "::error::Proton client version in the image is not linux-vpn-gui@7.0.0"
+            exit 1
+          fi
+          # Follow the link. A suffix glob (*adguardhome, *banip) also matches
+          # the enabled milkflint-adguardhome and milkflint-banip helpers.
+          while read -r name mode; do
+            [ "$mode" = off ] || continue
+            for link in "${rootfs}/etc/rc.d"/S*; do
+              [ -L "$link" ] || continue
+              if [ "$(readlink "$link")" = "../init.d/${name}" ]; then
+                echo "::error::${name} is marked off in milkflint/boot-policy.txt but ${link##*/} starts it"
+                exit 1
+              fi
+            done
+          done < <(grep -E '^[^#].* (on|off)$' milkflint/boot-policy.txt)
+          # Verify every netifd ucode script in the built rootfs compiles cleanly
+          # against the exact ucode version shipped in this image.
+          host_ucode="staging_dir/hostpkg/bin/ucode"
+          test -x "$host_ucode"
+          uc_stubs="$(mktemp -d)"
+          for mod in fs uci ubus resolv rtnl nl80211 socket math struct uloop log debug digest io zlib; do
+            touch "${uc_stubs}/${mod}.so"
+          done
+          for uc in \
+            lib/netifd/main.uc \
+            lib/netifd/proto.uc \
+            lib/netifd/proto-ucode.uc \
+            lib/netifd/utils.uc; do
+            f="${rootfs}/${uc}"
+            test -f "$f"
+            check_f="$f"
+            if grep -q '"/usr/share/hostap/common.uc"' "$f"; then
+              check_f="${uc_stubs}/$(basename "$f")"
+              sed "s|/usr/share/hostap/common.uc|${rootfs}/usr/share/hostap/common.uc|g" "$f" > "$check_f"
+            fi
+            if grep -qE '^[[:space:]]*export[[:space:]]' "$check_f"; then
+              printf 'import * as _m from "%s";\n' "$check_f" > "${uc_stubs}/_mod.uc"
+              "$host_ucode" -c -o /dev/null -L "${uc_stubs}/*.so" -L "${rootfs}/usr/share/ucode/*.uc" -L "${rootfs}/usr/share/hostap/*.uc" "${uc_stubs}/_mod.uc"
+            else
+              "$host_ucode" -c -o /dev/null -L "${uc_stubs}/*.so" -L "${rootfs}/usr/share/ucode/*.uc" -L "${rootfs}/usr/share/hostap/*.uc" "$check_f"
+            fi
+          done
+          rm -rf "$uc_stubs"
+
+      - name: Name the package that failed
+        if: failure() && steps.build.outcome == 'failure'
+        run: |
+          log="$RUNNER_TEMP/build.log"
+          test -f "$log" || exit 0
+          grep -E '^ *ERROR: .* failed to build' "$log" | sort -u | while read -r line; do
+            echo "::error::${line}"
+          done
+          echo "Compiler, patch, and download errors:"
+          grep -nE '(: (fatal )?error: |Hunk #[0-9]+ FAILED|Patch failed|Hash of the .* does not match|undefined reference|No space left)' "$log" | tail -n 60 || true
+
+      - name: Upload the log of a failed build
+        if: failure() && steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          # Images land flat under filogic/, not in a nested board dir
+          shopt -s nullglob
+          bins=(bin/targets/mediatek/filogic/*glinet_gl-mt2500*-squashfs-*.bin)
+          if [ ${#bins[@]} -eq 0 ]; then
+            echo "::error::No glinet_gl-mt2500 images under bin/targets/mediatek/filogic/"
+            ls -la bin/targets/mediatek/filogic/ || true
+            exit 1
+          fi
+          cp -v "${bins[@]}" out/
+          ls -lh out/
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gl-mt2500-firmware
+          path: out/*
+          if-no-files-found: error
+
+      - name: ccache stats
+        if: always()
+        run: |
+          if [ -x staging_dir/host/bin/ccache ]; then
+            staging_dir/host/bin/ccache -s
+            du -sh .ccache dl 2>/dev/null || true
+          else
+            echo "OpenWrt host ccache was not built"
+          fi
+
+      - name: Find the caches to save
+        id: caches
+        if: always()
+        run: |
+          for d in dl .ccache; do
+            if [ -d "$d" ] && [ -n "$(ls -A "$d")" ]; then echo "${d#.}=yes" >> "$GITHUB_OUTPUT"; fi
+          done
+
+      - name: Save OpenWrt downloads
+        if: always() && steps.caches.outputs.dl == 'yes' && steps.dl-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: dl
+          key: ${{ steps.dl-cache.outputs.cache-primary-key }}
+
+      - name: Save ccache
+        if: always() && steps.caches.outputs.ccache == 'yes' && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
+
+  # every feature on in a virtual machine, a restart, and an upgrade
+  vm-test:
+    name: VM test
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    uses: ./.github/workflows/vm-test.yml
+
+  # the router's plugins, and real packets through its firewall
+  router-tests:
+    name: Router tests
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    uses: ./.github/workflows/router-tests.yml
+
+  network-tests:
+    name: Network tests
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    uses: ./.github/workflows/network-tests.yml
+
+  publish:
+    name: Publish release
+    needs: [build, vm-test, router-tests, network-tests]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Require a green check on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/require-green-check.py
+
+      - name: MilkFlint4 has to be green on the commit this is made from
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/sync-from-milkflint4.py --source-green
+
+      - name: Download firmware
+        uses: actions/download-artifact@v4
+        with:
+          name: gl-mt2500-firmware
+          path: out
+
+      - name: Release metadata
+        id: rel
+        run: |
+          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' milkflint/diffconfig)
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            ver="${GITHUB_REF_NAME#v}"
+            if [[ "$ver" != "$cfg" ]]; then
+              echo "::error::Tag v${ver} does not match CONFIG_VERSION_NUMBER=${cfg} in milkflint/diffconfig"
+              exit 1
+            fi
+          else
+            ver="$cfg"
+          fi
+          notes="docs/RELEASE-${ver}.md"
+          test -n "$ver"
+          test -f "$notes"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "notes=$notes" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.rel.outputs.version }}
+          # Without this, a dispatch tags whatever main is when the build ends.
+          target_commitish: ${{ github.sha }}
+          draft: false
+          prerelease: false
+          name: MilkBrume2 ${{ steps.rel.outputs.version }}
+          files: out/*.bin
+          body_path: ${{ steps.rel.outputs.notes }}
+          fail_on_unmatched_files: true
+          make_latest: true

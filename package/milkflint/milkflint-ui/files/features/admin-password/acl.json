@@ -1,0 +1,6 @@
+{
+	"milkflint-admin-password": {
+		"description": "MilkBrume2 web interface: Admin Password",
+		"read": { "ubus": { "milkflint.adminpassword": [ "status" ] } }
+	}
+}

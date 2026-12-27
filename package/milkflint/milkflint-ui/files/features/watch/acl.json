@@ -1,0 +1,7 @@
+{
+	"milkflint-watch": {
+		"description": "MilkBrume2 weekly report",
+		"read": { "ubus": { "milkflint.watch": [ "report" ] } },
+		"write": { "ubus": { "milkflint.watch": [ "set", "clear" ] } }
+	}
+}

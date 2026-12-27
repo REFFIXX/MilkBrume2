@@ -1,0 +1,114 @@
+name: Router tests
+
+# Runs the real router plugins in OpenWrt in Docker. This is not part of Check
+# MilkBrume2, because it needs an image from Docker Hub and packages from
+# downloads.openwrt.org.
+on:
+  workflow_call: # a release waits for these (build-openwrt.yml)
+  pull_request:
+    paths:
+      - .github/workflows/router-tests.yml
+      - milkflint/router-tests/**
+      - package/milkflint/adguardhome/Makefile
+      - package/milkflint/milkflint-ui/files/**
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/router-tests.yml
+      - milkflint/router-tests/**
+      - package/milkflint/adguardhome/Makefile
+      - package/milkflint/milkflint-ui/files/**
+
+permissions:
+  contents: read
+
+# After a merge, the ref of a pull request is main, and build-openwrt.yml calls this
+# file too. The names of the workflow and the event keep those runs from stopping the
+# run of the push, which would put a red mark on a good commit.
+concurrency:
+  group: router-tests-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plugins:
+    name: Every plugin answers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Load every plugin in OpenWrt and call what the pages read
+        run: milkflint/router-tests/run-plugins.sh
+
+  boards:
+    name: Every router is described
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Describe every model that OpenWrt knows
+        run: milkflint/router-tests/run-boards.sh
+
+  content-filtering-app-names:
+    name: Content filtering app names check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare the app names that we send with AdGuard Home's
+        run: milkflint/router-tests/run-content-filtering-app-names.sh
+
+  usb-share:
+    name: USB sharing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Call the plugin in OpenWrt
+        run: milkflint/router-tests/run.sh
+
+  usb-disk:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - set: format
+            name: USB disk format
+          - set: folders
+            name: Folders on a USB disk
+          - set: shares
+            name: Who can open a USB share
+          - set: people
+            name: USB shares with people, guests and pause
+          - set: eject
+            name: USB eject and restart
+          - set: media
+            name: USB folders for TVs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use a disk in OpenWrt
+        run: milkflint/router-tests/run-disk.sh ${{ matrix.set }}
+
+  modem:
+    name: USB modem
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Find the modems in OpenWrt
+        run: milkflint/router-tests/run-modem.sh

@@ -1,0 +1,41 @@
+#!/bin/sh
+# Seed usteer config if needed, keeping it off until Wi-Fi roaming enables it.
+# On existing installs, migrate legacy MilkBrume2 `disabled` option to upstream
+# OpenWrt's `enabled` option without creating duplicate usteer sections.
+[ -e /etc/config/usteer ] || touch /etc/config/usteer
+[ -e /etc/config/milkflint ] || touch /etc/config/milkflint
+
+if [ -z "$(uci -q get milkflint.roaming.seeded)" ]; then
+	if ! uci -q show usteer.@usteer[-1] >/dev/null 2>&1; then
+		uci add usteer usteer >/dev/null 2>&1
+		uci set usteer.@usteer[-1].enabled='0'
+	else
+		cur_en=$(uci -q get usteer.@usteer[-1].enabled)
+		cur_dis=$(uci -q get usteer.@usteer[-1].disabled)
+		if [ -z "$cur_en" ]; then
+			if [ "$cur_dis" = "0" ]; then
+				uci set usteer.@usteer[-1].enabled='1'
+			else
+				uci set usteer.@usteer[-1].enabled='0'
+			fi
+		fi
+		[ -n "$cur_dis" ] && uci delete usteer.@usteer[-1].disabled
+	fi
+	uci commit usteer
+
+	uci -q show milkflint.roaming >/dev/null 2>&1 || uci set milkflint.roaming=roaming
+	[ -n "$(uci -q get milkflint.roaming.apply_all)" ] || uci set milkflint.roaming.apply_all='1'
+	uci set milkflint.roaming.seeded='1'
+	uci commit milkflint
+fi
+
+# Steering that is on: move a device with a weak signal, without a deadline. A
+# deadline costs the device its keys, and the next access point refuses it. The
+# values of the page (STEERING in model.ts); one that somebody set stays.
+if [ "$(uci -q get usteer.@usteer[-1].enabled)" = 1 ]; then
+	for value in aggressiveness=1 roam_scan_snr=-75 signal_diff_threshold=10 roam_scan_timeout=60000; do
+		[ -n "$(uci -q get "usteer.@usteer[-1].${value%%=*}")" ] || uci set "usteer.@usteer[-1].$value"
+	done
+	uci commit usteer
+fi
+exit 0

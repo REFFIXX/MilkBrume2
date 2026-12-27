@@ -1,0 +1,180 @@
+import { type Change, sectionChanges, type Section, str } from '@/lib/api/uci';
+
+/** portal_detect codes we expose in v1. */
+export type MeshRole = 'main-auto' | 'main-fixed' | 'peer';
+
+export type MeshBand = '2g' | '5g' | '6g';
+
+/** mesh_gate_encryption codes used by mesh11sd. */
+export type GateEncryption = '0' | '1' | '2' | '3' | '4';
+
+export interface MeshForm {
+  enabled: boolean;
+  autoConfig: boolean;
+  role: MeshRole;
+  autoMeshId: string;
+  autoMeshKey: string;
+  band: MeshBand;
+  gateSsid: string;
+  gateEncryption: GateEncryption;
+  gateKey: string;
+  ssidSuffix: boolean;
+}
+
+const ENC_LABELS: Record<GateEncryption, string> = {
+  '0': 'Open / OWE transition',
+  '1': 'WPA3 SAE',
+  '2': 'WPA2/WPA3 mixed',
+  '3': 'WPA2 PSK',
+  '4': 'OWE',
+};
+
+const ROLES: readonly MeshRole[] = ['main-auto', 'main-fixed', 'peer'];
+
+export function encryptionLabel(v: GateEncryption): string {
+  return ENC_LABELS[v];
+}
+
+export function roleFromPortalDetect(v: string | undefined): MeshRole {
+  if (v === '0') return 'main-fixed';
+  // 5 (TPE) and legacy 2 are specialised peers; treat as Access point in the UI
+  // and migrate ordinary peers to auto-detect (1) on save.
+  if (v === '5' || v === '2') return 'peer';
+  return 'main-auto';
+}
+
+/**
+ * Ordinary home mesh: portal_detect=1 for both Main·auto and Access point
+ * (WAN up → portal, WAN down → peer). Fixed portal is 0.
+ * Do not use 5 (TPE / VXLAN trunk peer) for a normal AP — UI “peer” is
+ * milkflint.mesh.role only; mesh11sd still sees portal_detect=1.
+ */
+export function portalDetectFor(role: MeshRole): string {
+  if (role === 'main-fixed') return '0';
+  return '1';
+}
+
+export function setupSection(mesh: Section[]): Section | undefined {
+  return mesh.find((s) => s['.name'] === 'setup' || s['.type'] === 'mesh11sd');
+}
+
+function parseRole(v: string | undefined): MeshRole | undefined {
+  return ROLES.includes(v as MeshRole) ? (v as MeshRole) : undefined;
+}
+
+export function readForm(mesh: Section[], milkflint: Section[] = []): MeshForm {
+  const s = setupSection(mesh);
+  const meta = milkflint.find((x) => x['.name'] === 'mesh');
+  const enc = (str(s, 'mesh_gate_encryption') ?? '4') as GateEncryption;
+  const band = (str(s, 'auto_mesh_band') ?? '2g') as MeshBand;
+  const portal = str(s, 'portal_detect');
+  return {
+    enabled: (str(s, 'enabled') ?? '0') !== '0',
+    autoConfig: (str(s, 'auto_config') ?? '0') !== '0',
+    // Prefer the UI intent we saved; fall back to portal_detect.
+    role: parseRole(str(meta, 'role')) ?? roleFromPortalDetect(portal),
+    autoMeshId: str(s, 'auto_mesh_id') ?? 'MilkBrume2',
+    autoMeshKey: str(s, 'auto_mesh_key') ?? '',
+    band: band === '5g' || band === '6g' ? band : '2g',
+    gateSsid: str(s, 'mesh_gate_base_ssid') ?? 'MilkBrume2',
+    gateEncryption: ['0', '1', '2', '3', '4'].includes(enc) ? enc : '4',
+    gateKey: str(s, 'mesh_gate_key') ?? '',
+    ssidSuffix: (str(s, 'ssid_suffix_enable') ?? '1') !== '0',
+  };
+}
+
+export function validateForm(form: MeshForm, hasMeshInterface = false): string | undefined {
+  if (form.enabled && !form.autoConfig && !hasMeshInterface) {
+    return 'Add a wireless interface in mesh mode or turn on Auto-config before enabling mesh11sd.';
+  }
+  if (form.autoMeshId.trim() === '') return 'Mesh ID is required on every node.';
+  const cleanGateSsid = form.gateSsid.replace(/\s+/g, '');
+  if (cleanGateSsid === '') return 'Gate SSID is required.';
+  const maxSsid = form.ssidSuffix ? 22 : 30;
+  if (cleanGateSsid.length > maxSsid) {
+    return `Gate SSID must be ≤${maxSsid} characters${form.ssidSuffix ? ' when the suffix is on' : ''}.`;
+  }
+  if (form.gateEncryption !== '0' && form.gateEncryption !== '4') {
+    if (form.gateKey.trim() === '') return 'Gate key is required for this encryption mode.';
+    if (form.gateKey.trim().length < 8) return 'Gate key must be at least 8 characters.';
+    if (form.gateKey.trim().length > 63) return 'Gate key must be 63 characters or fewer.';
+  }
+  return undefined;
+}
+
+/** This save lets mesh11sd rebuild the network: a new address, Wi-Fi names and security for this router. */
+export function takesOver(form: MeshForm, saved: MeshForm): boolean {
+  return form.enabled && form.autoConfig && !(saved.enabled && saved.autoConfig);
+}
+
+export function toChanges(form: MeshForm, mesh: Section[], milkflint: Section[] = []): Change[] {
+  const values: Record<string, string | undefined> = {
+    enabled: form.enabled ? '1' : '0',
+    auto_config: form.autoConfig ? '1' : '0',
+    portal_detect: portalDetectFor(form.role),
+    auto_mesh_id: form.autoMeshId.trim(),
+    auto_mesh_key: form.autoMeshKey.trim() === '' ? undefined : form.autoMeshKey.trim(),
+    auto_mesh_band: form.band,
+    mesh_gate_base_ssid: form.gateSsid.replace(/\s+/g, ''),
+    mesh_gate_encryption: form.gateEncryption,
+    mesh_gate_key: form.gateEncryption === '0' || form.gateEncryption === '4' ? undefined : form.gateKey.trim(),
+    ssid_suffix_enable: form.ssidSuffix ? '1' : '0',
+    mesh_gate_enable: '1',
+  };
+  const setup = sectionChanges('mesh11sd', mesh, 'setup', values).map((c) => (c.op === 'add' ? { ...c, type: 'mesh11sd' } : c));
+  // Persist UI role separately: main-auto and peer both use portal_detect=1.
+  const meta = sectionChanges('milkflint', milkflint, 'mesh', { role: form.role }).map((c) =>
+    c.op === 'add' ? { ...c, type: 'mesh' } : c,
+  );
+  return [...setup, ...meta];
+}
+
+/**
+ * First-boot uci-defaults for another OpenWrt 25.x AP.
+ * Starts stopped with auto_config=0; a daemon with neither a mesh interface
+ * nor auto-config only emits an error. Enable auto-config or add an interface
+ * before starting it.
+ */
+export function firstBootScript(form: MeshForm): string {
+  const lines = [
+    '# MilkBrume2 mesh — paste into Firmware Selector "Script to run on first boot"',
+    '# OpenWrt 25.12+. Same auto_mesh_id / gate SSID / key on every node.',
+    '# The daemon stays stopped until this node has a mesh interface or auto-config is enabled.',
+    "# To let mesh11sd create the interface after WAN is unplugged: set auto_config='1' and enabled='1', then restart it.",
+    "#   uci set mesh11sd.setup.auto_config='1' && uci set mesh11sd.setup.enabled='1' && uci commit mesh11sd && /etc/init.d/mesh11sd restart",
+    "uci set mesh11sd.setup.enabled='0'",
+    "uci set mesh11sd.setup.auto_config='0'",
+    "uci set mesh11sd.setup.portal_detect='1'",
+    `uci set mesh11sd.setup.auto_mesh_id='${escapeUci(form.autoMeshId.trim())}'`,
+  ];
+  if (form.autoMeshKey.trim() !== '') {
+    lines.push(`uci set mesh11sd.setup.auto_mesh_key='${escapeUci(form.autoMeshKey.trim())}'`);
+  }
+  lines.push(
+    `uci set mesh11sd.setup.auto_mesh_band='${form.band}'`,
+    `uci set mesh11sd.setup.mesh_gate_base_ssid='${escapeUci(form.gateSsid.replace(/\s+/g, ''))}'`,
+    `uci set mesh11sd.setup.mesh_gate_encryption='${form.gateEncryption}'`,
+  );
+  if (form.gateEncryption !== '0' && form.gateEncryption !== '4') {
+    lines.push(`uci set mesh11sd.setup.mesh_gate_key='${escapeUci(form.gateKey.trim())}'`);
+  }
+  lines.push(
+    `uci set mesh11sd.setup.ssid_suffix_enable='${form.ssidSuffix ? '1' : '0'}'`,
+    'uci commit mesh11sd',
+    // Its role is MilkBrume2's own setting. Plain OpenWrt has no such config, and
+    // a first-boot script that ends in an error runs again at every start, which
+    // would turn the mesh off each time.
+    'if [ -e /etc/config/milkflint ]; then',
+    '  uci -q get milkflint.mesh >/dev/null || uci set milkflint.mesh=mesh',
+    "  uci set milkflint.mesh.role='peer'",
+    '  uci commit milkflint',
+    'fi',
+    'exit 0',
+    '',
+  );
+  return lines.join('\n');
+}
+
+function escapeUci(v: string): string {
+  return v.replace(/\\/g, '\\\\').replace(/'/g, `'\\''`);
+}

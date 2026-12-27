@@ -1,0 +1,181 @@
+# MilkBrume2 build configuration for the GL.iNet GL-MT2500 (Brume 2):
+#   cp milkflint/diffconfig .config && make defconfig
+CONFIG_TARGET_mediatek=y
+CONFIG_TARGET_mediatek_filogic=y
+# one build, two images: the 2.5G port has a chip of MaxLinear or of Airoha, and the rest is the same
+CONFIG_TARGET_MULTI_PROFILE=y
+CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_glinet_gl-mt2500=y
+CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_glinet_gl-mt2500-airoha=y
+# CONFIG_TARGET_PER_DEVICE_ROOTFS is not set
+
+CONFIG_IMAGEOPT=y
+CONFIG_VERSIONOPT=y
+CONFIG_VERSION_DIST="MilkBrume2"
+CONFIG_VERSION_NUMBER="0.9.0"
+CONFIG_VERSION_CODE_FILENAMES=y
+CONFIG_VERSION_MANUFACTURER="MilkBrume2"
+CONFIG_VERSION_MANUFACTURER_URL="https://github.com/REFFIXX/MilkBrume2"
+CONFIG_VERSION_HOME_URL="https://github.com/REFFIXX/MilkBrume2"
+CONFIG_VERSION_BUG_URL="https://github.com/REFFIXX/MilkBrume2/issues"
+CONFIG_VERSION_SUPPORT_URL="https://github.com/REFFIXX/MilkBrume2/issues"
+CONFIG_VERSION_FIRMWARE_URL="https://github.com/REFFIXX/MilkBrume2/releases"
+
+# OpenWrt hides AUTOREMOVE and CCACHE behind the developer menu. Without
+# CONFIG_DEVEL, make defconfig drops both options even when they are set here.
+CONFIG_DEVEL=y
+# Drop each package's build tree after it is packaged. Keeps the GitHub
+# runner from filling the disk on adguardhome and samba4.
+CONFIG_AUTOREMOVE=y
+# OpenWrt builds its own host ccache and stores objects in .ccache.
+CONFIG_CCACHE=y
+
+# The Airoha 2.5G port, USB 3.0, and the tools for the eMMC. MaxLinear is in the kernel.
+CONFIG_PACKAGE_kmod-phy-airoha-en8811h=y
+CONFIG_PACKAGE_airoha-en8811h-firmware=y
+CONFIG_PACKAGE_kmod-usb3=y
+CONFIG_PACKAGE_f2fsck=y
+CONFIG_PACKAGE_mkf2fs=y
+
+# MilkBrume2 UI & LuCI backend
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_uhttpd-mod-ucode=y
+CONFIG_PACKAGE_luci-ssl=y
+CONFIG_PACKAGE_luci-theme-footstrap=y
+# CONFIG_PACKAGE_luci-theme-bootstrap is not set
+# Firewall log. Compiled from the pinned logviewer feed, not an unsigned apk.
+# The feed has no OpenWrt package index, so 'm' comments it out of apk.
+CONFIG_FEED_logviewer=m
+CONFIG_PACKAGE_libmaxminddb=y
+CONFIG_PACKAGE_luci-app-log-viewer=y
+CONFIG_PACKAGE_milkflint-ui=y
+CONFIG_PACKAGE_milkflint-bcrypt=y
+
+# Persistent AdGuard Home (/srv/adguardhome) & DNS
+CONFIG_PACKAGE_adguardhome=y
+CONFIG_PACKAGE_dnsproxy=y
+# CONFIG_PACKAGE_dnsmasq is not set
+CONFIG_PACKAGE_dnsmasq-full=y
+CONFIG_PACKAGE_dnsmasq_full_nftset=y
+
+# Burrow VPN v0.4.1 (pinned feed 45328c3) & IVPN
+# Burrow is compiled into this image. downloads.openwrt.org has no burrow index,
+# and an uncommented line there makes every apk command stop. 'm' keeps the
+# feed at build time and comments it out of /etc/apk/repositories.d/distfeeds.list.
+CONFIG_FEED_burrow=m
+# Snapshot indexes are signed by this key. Without the file, apk update reports
+# UNTRUSTED signature and only continues with --allow-untrusted.
+CONFIG_PACKAGE_openwrt-keyring=y
+CONFIG_PACKAGE_burrow=y
+CONFIG_PACKAGE_burrow-proton=y
+CONFIG_PACKAGE_burrow-nord=y
+CONFIG_PACKAGE_burrow-mullvad=y
+CONFIG_PACKAGE_burrow-wireguard=y
+CONFIG_PACKAGE_burrow-airvpn=y
+CONFIG_PACKAGE_burrow-ivpn=y
+CONFIG_PACKAGE_kmod-wireguard=y
+CONFIG_PACKAGE_wireguard-tools=y
+CONFIG_PACKAGE_luci-proto-wireguard=y
+# WireGuard with its packets disguised, for Send Through a VPN. Its module has to be in this image too.
+CONFIG_PACKAGE_kmod-amneziawg=y
+CONFIG_PACKAGE_amneziawg-tools=y
+CONFIG_PACKAGE_curl=y
+CONFIG_PACKAGE_unzip=y
+# TUN is a kernel module, so it has to ship in this image. The public feed's
+# kmod-tun is built for another kernel and opkg refuses it, which is why
+# installing Tailscale stopped on "kmod-tun is not available". The init
+# script stays disabled until the Tailscale page turns it on.
+CONFIG_PACKAGE_kmod-tun=y
+CONFIG_PACKAGE_tailscale=y
+# Socket diagnostics and transparent proxy (TProxy) kernel modules have to ship
+# in this image because snapshot kmods from openwrt.org do not match kernel 6.18.
+# sing-box / Tachyon / xray / mihomo use kmod-inet-diag, kmod-nft-tproxy, and
+# kmod-nft-socket; kmod-tcp-bbr is an optional congestion-control module.
+CONFIG_PACKAGE_kmod-inet-diag=y
+CONFIG_PACKAGE_kmod-netlink-diag=y
+CONFIG_PACKAGE_kmod-nft-tproxy=y
+CONFIG_PACKAGE_kmod-nft-socket=y
+CONFIG_PACKAGE_kmod-tcp-bbr=y
+
+# banIP, Firewall Previews & Diagnostics, DDNS, GRE & Multi-WAN
+CONFIG_PACKAGE_banip=y
+CONFIG_PACKAGE_miniupnpd-nftables=y
+CONFIG_PACKAGE_nlbwmon=y
+# nlbwmon's kernel module has to be in this image. The public kmod feed will not match this kernel.
+CONFIG_PACKAGE_kmod-nf-conntrack-netlink=y
+CONFIG_PACKAGE_ddns-scripts=y
+CONFIG_PACKAGE_ddns-scripts-cloudflare=y
+CONFIG_PACKAGE_luci-app-ddns=y
+CONFIG_PACKAGE_gre=y
+CONFIG_PACKAGE_kmod-gre=y
+CONFIG_PACKAGE_kmod-gre6=y
+CONFIG_PACKAGE_mwan3=y
+
+# USB modem or phone tether as a backup connection. About 210 KB of packages.
+# cdc-ether, rndis, and cdc-ncm: phones, and modems that are a router themselves.
+# uqmi and umbim dial QMI and MBIM modems. usb-modeswitch turns sticks that first
+# show up as a CD-ROM into a modem. The public kmod feed does not match this
+# kernel, so the modules have to be in this image. No iPhone (usbmuxd) and no
+# serial or AT-command modems (comgt).
+CONFIG_PACKAGE_kmod-mii=y
+CONFIG_PACKAGE_kmod-usb-net=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ether=y
+CONFIG_PACKAGE_kmod-usb-net-rndis=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ncm=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-mbim=y
+CONFIG_PACKAGE_kmod-usb-net-qmi-wwan=y
+CONFIG_PACKAGE_kmod-usb-wdm=y
+CONFIG_PACKAGE_wwan=y
+CONFIG_PACKAGE_uqmi=y
+CONFIG_PACKAGE_umbim=y
+CONFIG_PACKAGE_usb-modeswitch=y
+
+# No Wi-Fi in this router: no hostapd, usteer, or mesh11sd.
+# CONFIG_PACKAGE_wpad-basic-mbedtls is not set
+# CONFIG_PACKAGE_wpad-mbedtls is not set
+CONFIG_PACKAGE_ip-full=y
+CONFIG_PACKAGE_vxlan=y
+CONFIG_PACKAGE_kmod-vxlan=y
+CONFIG_PACKAGE_kmod-nft-bridge=y
+
+# Smart Queue: installed, off until the page turns a queue on.
+# kmod-sched is the extra schedulers package; cake needs sched-core too.
+# Baked in so third-party LuCI QoS packages do not pull a mismatched kmod.
+CONFIG_PACKAGE_sqm-scripts=y
+CONFIG_PACKAGE_kmod-sched-core=y
+# Filters of the traffic control, for add-ons: the public kmod feed does not match this kernel.
+CONFIG_PACKAGE_kmod-sched-flower=y
+CONFIG_PACKAGE_kmod-sched-bpf=y
+CONFIG_PACKAGE_kmod-sched-act-vlan=y
+# speed limits for single devices (features/device-limits)
+CONFIG_PACKAGE_kmod-sched-act-police=y
+CONFIG_PACKAGE_kmod-sched=y
+CONFIG_PACKAGE_kmod-sched-cake=y
+CONFIG_PACKAGE_kmod-sched-ctinfo=y
+CONFIG_PACKAGE_kmod-ifb=y
+
+# USB storage and sharing (one USB 3.0 port). Services stay off until USB Sharing is turned on.
+CONFIG_PACKAGE_kmod-usb-storage=y
+CONFIG_PACKAGE_kmod-usb-storage-uas=y
+CONFIG_PACKAGE_block-mount=y
+CONFIG_PACKAGE_blkid=y
+CONFIG_PACKAGE_sfdisk=y
+CONFIG_PACKAGE_blockdev=y
+CONFIG_PACKAGE_e2fsprogs=y
+CONFIG_PACKAGE_exfat-mkfs=y
+CONFIG_PACKAGE_kmod-fs-ext4=y
+CONFIG_PACKAGE_kmod-fs-exfat=y
+CONFIG_PACKAGE_kmod-fs-ntfs3=y
+CONFIG_PACKAGE_kmod-fs-vfat=y
+CONFIG_PACKAGE_samba4-server=y
+# minidlna pulls libffmpeg. There is no screen here, so FFmpeg goes without the DRM/V4L2 options
+# instead of with video-support.
+# CONFIG_FFMPEG_LIBDRM is not set
+# CONFIG_FFMPEG_V4L2_M2M is not set
+# CONFIG_FFMPEG_V4L2_REQUEST is not set
+CONFIG_PACKAGE_minidlna=y
+CONFIG_PACKAGE_wsdd2=y
+CONFIG_PACKAGE_nfs-kernel-server=y
+CONFIG_PACKAGE_kmod-fs-nfs=y
+CONFIG_PACKAGE_kmod-fs-nfsd=y
+CONFIG_PACKAGE_ca-bundle=y
+

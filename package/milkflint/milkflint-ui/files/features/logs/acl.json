@@ -1,0 +1,6 @@
+{
+	"milkflint-logs": {
+		"description": "MilkBrume2 web interface: Logs",
+		"read": { "ubus": { "milkflint.logs": [ "read", "status" ] } }
+	}
+}

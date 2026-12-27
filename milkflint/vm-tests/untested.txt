@@ -1,0 +1,32 @@
+# Pages with no test of their own in vm/features/, and why. pages.mjs still
+# opens each of them. A new page needs a test or a line here: check-milkflint.py
+# fails without. When a page gets its test, delete its line.
+
+admin-password       run.py sets the password; no more to keep
+backup-reset         run.py puts a snapshot back
+burrow-vpn           needs an account at a VPN provider
+cloudflared          installs its program from the internet; milkflint/router-tests/cloudflared.sh
+dashboard            shows what others set
+dynamic-dns          needs a provider on the internet
+firewall             port-forwards and vpn-client test its rules
+internet             setup in vm/run.sh adds the second line
+mode                 vm/mode.sh goes to access point mode and back
+network-devices      shows what others set
+network-diagnostics  shows what others set
+network-quality      needs servers on the internet
+packages             installs from the internet (router-tests/packages.sh has the part around an upgrade)
+startup              defaults.sh and each test look at the services
+system-overview      shows what others set
+test-bench           needs a second computer
+upgrade              run.py does an upgrade
+vlans                needs the switch of the Brume 2
+why-slow             reads only what other pages measure; ui/tests/why-slow.test.ts
+mesh                 not in this firmware: the router has no Wi-Fi
+radar-scan           not in this firmware: the router has no Wi-Fi
+wifi                 not in this firmware: the router has no Wi-Fi
+wifi-driver          not in this firmware: the router has no Wi-Fi
+wifi-guest           not in this firmware: the router has no Wi-Fi
+wifi-health          not in this firmware: the router has no Wi-Fi
+wifi-iot             not in this firmware: the router has no Wi-Fi
+wifi-roaming         not in this firmware: the router has no Wi-Fi
+wifi-scan            not in this firmware: the router has no Wi-Fi

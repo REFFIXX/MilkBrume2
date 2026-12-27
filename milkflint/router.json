@@ -1,0 +1,10 @@
+{
+  "devices": ["glinet_gl-mt2500", "glinet_gl-mt2500-airoha"],
+  "ports": ["eth0", "eth1"],
+  "wan": "eth0",
+  "wifi": [],
+  "mlo": false,
+  "screen": false,
+  "fan_steps": false,
+  "hardware": ["airoha-en8811h-firmware", "kmod-phy-airoha-en8811h"]
+}

@@ -1,0 +1,10 @@
+{
+	"milkflint-modem": {
+		"description": "MilkBrume2 web interface: USB modems and tethered phones",
+		"read": {
+			"ubus": {
+				"milkflint.modem": [ "status" ]
+			}
+		}
+	}
+}

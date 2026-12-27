@@ -1,0 +1,34 @@
+From: MilkFlint4 <https://github.com/REFFIXX/MilkFlint4>
+Subject: [PATCH] wifi: mac80211: don't oops ethtool stats on an AP-MLD netdev
+
+ethtool -S ap-mld0 walks ieee80211_get_stats() into sta_set_sinfo()
+with no station for that netdev. On mt7996e that NULL-derefs and
+panic-loops the Flint 4 when the Wi-Fi log asks for MU counters.
+
+Skip AP-MLD netdevs (survey only). sta_set_sinfo() is not patched:
+later OpenWrt hunks already move that function, and the ethtool walk
+never calls it for these devices.
+
+---
+--- a/net/mac80211/ethtool.c	2026-12-12 06:07:56.810774121 +0000
++++ b/net/mac80211/ethtool.c	2026-12-12 06:07:56.810774121 +0000
+@@ -85,6 +85,10 @@
+ 
+ 	memset(data, 0, sizeof(u64) * STA_STATS_LEN);
+ 
++	/* ap-mld* has no station of its own. Survey stats still apply. */
++	if (!strncmp(dev->name, "ap-mld", 6))
++		goto do_survey;
++
+ #define ADD_STA_STATS(sta)					\
+ 	do {							\
+ 		data[i++] += sinfo.rx_packets;			\
+@@ -139,7 +143,7 @@
+ 	} else {
+ 		list_for_each_entry(sta, &local->sta_list, list) {
+ 			/* Make sure this station belongs to the proper dev */
+-			if (sta->sdata->dev != dev)
++			if (!sta || !sta->sdata || sta->sdata->dev != dev)
+ 				continue;
+ 
+ 			memset(&sinfo, 0, sizeof(sinfo));
