@@ -271,6 +271,4 @@ jobs:
             out/*.bin
             out/sha256sums.txt
           fail_on_unmatched_files: true
-          make_latest: ${{ !startsWith(github.ref_name, 'v0.') }}
-          # 0.x is a test version, and GitHub marks it as one
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+          make_latest: true

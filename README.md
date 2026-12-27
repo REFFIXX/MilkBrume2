@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media/banner.svg" width="100%" alt="MilkBrume2. The Brume 2, unlocked. For the GL-MT2500 and MT2500A: the quiet gateway. Coming Soon.">
+  <img src="media/banner.svg" width="100%" alt="MilkBrume2. The Brume 2, unlocked. For the GL-MT2500 and MT2500A: the quiet gateway. Now in beta.">
 </p>
 
 <p align="center">
@@ -8,17 +8,17 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-Coming%20Soon%E2%84%A2-ffd866?style=flat-square&labelColor=2d2a2e" alt="Coming Soon">
+  <img src="https://img.shields.io/badge/status-beta-ffd866?style=flat-square&labelColor=2d2a2e" alt="Beta">
   <a href="https://openwrt.org"><img src="https://img.shields.io/badge/base-OpenWrt-78dce8?style=flat-square&labelColor=2d2a2e" alt="Based on OpenWrt"></a>
   <a href="https://milkflint.dk/demo4/"><img src="https://img.shields.io/badge/taste%20it-live%20demo-a9dc76?style=flat-square&labelColor=2d2a2e" alt="Live demo"></a>
   <a href="https://milkflint.dk"><img src="https://img.shields.io/badge/website-milkflint.dk-ab9df2?style=flat-square&labelColor=2d2a2e" alt="milkflint.dk"></a>
 </p>
 
-<h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> Coming Soon™</h2>
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> The first glass is served</h2>
 
 The **GL.iNet Brume 2 (`GL-MT2500` and `GL-MT2500A`)** has no Wi-Fi, and that is the point: it stands between the internet and everything you own. **MilkBrume2** is open-source firmware for it: stock **OpenWrt** and the smooth UI of the Flints, without the Wi-Fi pages it does not need.
 
-**MilkBrume2 0.9.0** is the first **test version**, and it is almost ready. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.0.md).
+**MilkBrume2 0.9.0** is the first **beta**. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.0.md).
 
 It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)** does: new features and fixes are made there first, and then they trickle down to here.
 
@@ -133,7 +133,7 @@ It says nothing? Restart the router and ask again right away. If you took the wr
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-78dce8?style=flat-square" alt=""> Install</h2>
 
 > [!WARNING]
-> This is a **test version**. Do not flash it on a router that you need today.
+> This is a **beta**. Do not flash it on a router that you need today.
 
 1. Find out which image you need: see above.
 2. In GL.iNet's admin panel, open **System → Upgrade → Local Upgrade**, choose the file that ends in `sysupgrade.bin`, and turn **Keep settings** off.
@@ -155,7 +155,7 @@ GL.iNet's bootloader has a recovery page. Their [guide](https://docs.gl-inet.com
 - [x] 👯 Prove it can move to another: **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)**
 - [x] 🐧 OpenWrt supports the Brume 2
 - [x] 🔍 Teach the UI to find out what a router can do
-- [ ] 🔧 Build the first images for the `GL-MT2500` and `GL-MT2500A`: one for each 2.5G chip
+- [x] 🔧 Build the first images for the `GL-MT2500` and `GL-MT2500A`: one for each 2.5G chip
 - [x] 🧩 A home page for a router without Wi-Fi
 - [ ] 🧭 A safe way back to the GL.iNet firmware
 - [x] 🤖 Test every change by itself, before it gets to your router
@@ -163,7 +163,7 @@ GL.iNet's bootloader has a recovery page. Their [guide](https://docs.gl-inet.com
 - [ ] 🚀 First release
 - [ ] 🥛 Milk for everyone :D :D
 
-The first test version is almost ready. It comes when it is smooth.
+The beta is ready for people who like to try things first.
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> The milk family</h2>
 
@@ -171,11 +171,11 @@ The first test version is almost ready. It comes when it is smooth.
 |---|---|---|---|
 | [MilkFlint4](https://github.com/REFFIXX/MilkFlint4) | Flint 4 (`GL-BE14000`) | Wi-Fi 7 router, where it all starts | **[Ready](https://github.com/REFFIXX/MilkFlint4/releases/latest)** |
 | [MilkFlint2](https://github.com/REFFIXX/MilkFlint2) | Flint 2 (`GL-MT6000`) | Wi-Fi 6 router | **[Ready](https://github.com/REFFIXX/MilkFlint2/releases/latest)** |
-| [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7) | Beryl 7 (`GL-MT3600BE`) | Travel router with Wi-Fi 7 | Coming Soon™ |
-| [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX) | Beryl AX (`GL-MT3000`) | Travel router with Wi-Fi 6 | [Test version](https://github.com/REFFIXX/MilkBerylAX/releases) |
+| [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7) | Beryl 7 (`GL-MT3600BE`) | Travel router with Wi-Fi 7 | [Beta](https://github.com/REFFIXX/MilkBerylBeryl7/releases) |
+| [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX) | Beryl AX (`GL-MT3000`) | Travel router with Wi-Fi 6 | [Beta](https://github.com/REFFIXX/MilkBerylAX/releases) |
 | [MilkBeryl](https://github.com/REFFIXX/MilkBeryl) | Beryl (`GL-MT1300`) | Small travel router with a microSD slot | Coming Soon™ |
 | **MilkBrume2** | Brume 2 (`GL-MT2500 / A`) | Security gateway without Wi-Fi | You are here |
-| [MilkUI](https://github.com/REFFIXX/MilkUI) | Any OpenWrt router | The UI as a package | Coming Soon™ |
+| [MilkUI](https://github.com/REFFIXX/MilkUI) | Any OpenWrt router | The UI as a package | [Beta](https://github.com/REFFIXX/MilkUI/releases) |
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Want to help?</h2>
 

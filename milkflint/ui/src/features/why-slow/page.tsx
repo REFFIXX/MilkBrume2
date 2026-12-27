@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
 import { getConfig } from '@/lib/api/uci';
+import { useWifi } from '@/lib/device';
 import { useRouterMode } from '@/lib/router-mode';
 import { cn } from '@/lib/utils';
 import { limitOf } from '../clients/limits';
@@ -57,6 +58,7 @@ function measured(
   return {
     ap,
     wanUp: d.wan?.up,
+    measures: quality?.enabled,
     line: on === undefined ? undefined : responsiveness(on.samples, on.now),
     dns: on === undefined ? undefined : summarize(on.samples.filter((s) => s.t > on.now - 300)).probes.dns,
     down: last?.wanDown,
@@ -83,6 +85,7 @@ function CheckRow({ check }: { check: Check }): ReactElement {
 
 export function WhySlowPage(): ReactElement {
   const ap = useRouterMode() === 'ap';
+  const wifi = useWifi();
   const { data, error, refresh } = useDashboard();
   const quality = usePoll(() => getStatus(0), 10_000);
   const limits = useLoad(() => getConfig('milkflint'));
@@ -127,11 +130,13 @@ export function WhySlowPage(): ReactElement {
             limitDown: limit?.down ?? '',
             limitUp: limit?.up ?? '',
           };
-  const { answer, measuring, checks } = diagnose(measured(data, quality.data, looks.cores, ap, device));
-  const state: CheckState = answer?.state ?? (measuring ? 'unknown' : 'ok');
+  const { answer, measuring, blind, checks } = diagnose(measured(data, quality.data, looks.cores, ap, device));
+  const state: CheckState = answer?.state ?? (measuring || blind !== undefined ? 'unknown' : 'ok');
+  const go = answer === undefined ? (measuring ? undefined : blind?.go) : answer.go;
 
-  const hint =
-    pick === ALL
+  const hint = !wifi
+    ? 'If it is one website or one app, the reason is on their side. If it is one device on Wi-Fi, look at your access point.'
+    : pick === ALL
       ? 'If one device is slow, pick it above. If it is one website or one app, the reason is on their side.'
       : 'If it is one website or one app, the reason is on their side. Look again at the moment it is slow.';
 
@@ -139,41 +144,48 @@ export function WhySlowPage(): ReactElement {
     <>
       {header}
       <div className="flex flex-col gap-4">
-        <div className="flex max-w-sm flex-col gap-2">
-          <Label htmlFor={id}>What is slow?</Label>
-          <Select value={gone ? ALL : pick} onValueChange={setPick}>
-            <SelectTrigger id={id} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>Everything</SelectItem>
-              <SelectItem value={CABLE}>A device on a cable</SelectItem>
-              {devices.map((c) => (
-                <SelectItem key={c.mac} value={c.mac}>
-                  {deviceLabel(c.name)}
-                  {c.name === undefined ? ` (${c.mac})` : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {gone && <p className="text-sm text-muted-foreground">That device left the Wi-Fi. Here is everything else.</p>}
-        </div>
+        {wifi && (
+          <div className="flex max-w-sm flex-col gap-2">
+            <Label htmlFor={id}>What is slow?</Label>
+            <Select value={gone ? ALL : pick} onValueChange={setPick}>
+              <SelectTrigger id={id} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Everything</SelectItem>
+                <SelectItem value={CABLE}>A device on a cable</SelectItem>
+                {devices.map((c) => (
+                  <SelectItem key={c.mac} value={c.mac}>
+                    {deviceLabel(c.name)}
+                    {c.name === undefined ? ` (${c.mac})` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {gone && <p className="text-sm text-muted-foreground">That device left the Wi-Fi. Here is everything else.</p>}
+          </div>
+        )}
 
         <Card role="status" aria-label="The answer">
           <CardContent className="flex gap-4">
-            {state === 'unknown' ? (
+            {state === 'unknown' && measuring ? (
               <LoaderCircleIcon className="size-8 shrink-0 animate-spin text-muted-foreground" />
             ) : (
               <Mark state={state} className="size-8" />
             )}
             <div className="flex min-w-0 flex-col gap-2">
               <h2 className="text-lg font-semibold tracking-tight text-pretty break-words">
-                {answer?.text ?? (measuring ? 'Nothing found so far. Still looking…' : 'Nothing here is slow right now.')}
+                {answer?.text ??
+                  (measuring
+                    ? 'Nothing found so far. Still looking…'
+                    : blind === undefined
+                      ? 'Nothing here is slow right now.'
+                      : `Nothing found, but one thing is missing. ${blind.text}`)}
               </h2>
               <p className="max-w-prose text-sm text-pretty text-muted-foreground">
                 {answer === undefined ? hint : answer.advice}
               </p>
-              {answer?.go !== undefined && <GoLink href={`#/${answer.go.page}`}>{answer.go.label}</GoLink>}
+              {go !== undefined && <GoLink href={`#/${go.page}`}>{go.label}</GoLink>}
             </div>
           </CardContent>
         </Card>
