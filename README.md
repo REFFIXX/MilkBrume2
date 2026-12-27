@@ -16,7 +16,9 @@
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> Coming Soon™</h2>
 
-The **GL.iNet Brume 2 (`GL-MT2500` and `GL-MT2500A`)** has no Wi-Fi, and that is the point: it stands between the internet and everything you own. **MilkBrume2** will be open-source firmware for it: stock **OpenWrt** and the smooth UI of the Flints, without the Wi-Fi pages it does not need.
+The **GL.iNet Brume 2 (`GL-MT2500` and `GL-MT2500A`)** has no Wi-Fi, and that is the point: it stands between the internet and everything you own. **MilkBrume2** is open-source firmware for it: stock **OpenWrt** and the smooth UI of the Flints, without the Wi-Fi pages it does not need.
+
+**MilkBrume2 0.9.0** is the first **test version**, and it is almost ready. It is for people who like to try things first, and who know the way back (it is below). What is in it: the [release notes](docs/RELEASE-0.9.0.md).
 
 It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)** does: new features and fixes are made there first, and then they trickle down to here.
 
@@ -113,8 +115,39 @@ It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **
   </tr>
 </table>
 
-> [!NOTE]
-> **There are two kinds inside.** The chip of the 2.5G port is from MaxLinear or from Airoha, and each needs its own image. We will show how to find out which one you have.
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Which image?</h2>
+
+Two kinds of the Brume 2 exist, and they look the same. The chip of the 2.5G port is from **MaxLinear** or from **Airoha**, and each has its own image. This command tells which one you have, in a terminal (SSH) on the router, with GL.iNet's firmware or OpenWrt:
+
+```sh
+dmesg | grep -iE 'en8811|airoha|gpy|maxlinear'
+```
+
+| It says | Take the image with |
+|---|---|
+| `GPY211` or `Maxlinear` | `glinet_gl-mt2500-squashfs` |
+| `EN8811H` or `Airoha` | `glinet_gl-mt2500-airoha-squashfs` |
+
+It says nothing? Restart the router and ask again right away. If you took the wrong one, only the internet port is dead. The LAN port works, so you can open the router and flash the other image.
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-78dce8?style=flat-square" alt=""> Install</h2>
+
+> [!WARNING]
+> This is a **test version**. Do not flash it on a router that you need today.
+
+1. Find out which image you need: see above.
+2. In GL.iNet's admin panel, open **System → Upgrade → Local Upgrade**, choose the file that ends in `sysupgrade.bin`, and turn **Keep settings** off.
+3. Wait 3 to 5 minutes. The router restarts by itself.
+4. Connect a cable to the **LAN** port, and open `http://192.168.1.1`.
+
+<details>
+<summary><b>Back to GL.iNet firmware</b></summary>
+
+GL.iNet's bootloader has a recovery page. Their [guide](https://docs.gl-inet.com/router/en/4/faq/debrick/) shows how to open it: hold **Reset** while you connect the power, until the light has flashed blue 5 times and turns white. Then give your computer the address `192.168.1.2`, and open `http://192.168.1.1`.
+
+**Try to open that page before you flash.** The OpenWrt developers had a Brume 2 whose bootloader did not accept any image there, and people in GL.iNet's forum saw the same on early ones. On such a router the way back is a serial cable.
+
+</details>
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ffd866?style=flat-square" alt=""> The road to milk</h2>
 
@@ -123,14 +156,14 @@ It follows **[MilkFlint4](https://github.com/REFFIXX/MilkFlint4)**, just like **
 - [x] 🐧 OpenWrt supports the Brume 2
 - [x] 🔍 Teach the UI to find out what a router can do
 - [ ] 🔧 Build the first images for the `GL-MT2500` and `GL-MT2500A`: one for each 2.5G chip
-- [ ] 🧩 A home page for a router without Wi-Fi
+- [x] 🧩 A home page for a router without Wi-Fi
 - [ ] 🧭 A safe way back to the GL.iNet firmware
-- [ ] 🤖 Test every change by itself, before it gets to your router
+- [x] 🤖 Test every change by itself, before it gets to your router
 - [ ] 🤝 First testers with a Brume 2
 - [ ] 🚀 First release
 - [ ] 🥛 Milk for everyone :D :D
 
-There is nothing to flash yet, and no date. It comes when it is smooth.
+The first test version is almost ready. It comes when it is smooth.
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> The milk family</h2>
 
@@ -138,7 +171,8 @@ There is nothing to flash yet, and no date. It comes when it is smooth.
 |---|---|---|---|
 | [MilkFlint4](https://github.com/REFFIXX/MilkFlint4) | Flint 4 (`GL-BE14000`) | Wi-Fi 7 router, where it all starts | **[Ready](https://github.com/REFFIXX/MilkFlint4/releases/latest)** |
 | [MilkFlint2](https://github.com/REFFIXX/MilkFlint2) | Flint 2 (`GL-MT6000`) | Wi-Fi 6 router | **[Ready](https://github.com/REFFIXX/MilkFlint2/releases/latest)** |
-| [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX) | Beryl AX (`GL-MT3000`) | Travel router with Wi-Fi 6 | Coming Soon™ |
+| [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7) | Beryl 7 (`GL-MT3600BE`) | Travel router with Wi-Fi 7 | Coming Soon™ |
+| [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX) | Beryl AX (`GL-MT3000`) | Travel router with Wi-Fi 6 | [Test version](https://github.com/REFFIXX/MilkBerylAX/releases) |
 | [MilkBeryl](https://github.com/REFFIXX/MilkBeryl) | Beryl (`GL-MT1300`) | Small travel router with a microSD slot | Coming Soon™ |
 | **MilkBrume2** | Brume 2 (`GL-MT2500 / A`) | Security gateway without Wi-Fi | You are here |
 | [MilkUI](https://github.com/REFFIXX/MilkUI) | Any OpenWrt router | The UI as a package | Coming Soon™ |

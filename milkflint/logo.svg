@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MilkBrume2">
+  <title>MilkBrume2</title>
+  <!-- a drop, half full of milk, with a smile, and the number of the router in Monokai violet -->
+  <defs>
+    <clipPath id="drop">
+      <path d="M32 2.4C32 2.4 52.4 29.5 52.4 43A20.4 19.6 0 0 1 11.6 43C11.6 29.5 32 2.4 32 2.4Z"/>
+    </clipPath>
+  </defs>
+  <path fill="#3a363b" stroke="#6b656c" stroke-width="1.8" stroke-linejoin="round" d="M32 2.4C32 2.4 52.4 29.5 52.4 43A20.4 19.6 0 0 1 11.6 43C11.6 29.5 32 2.4 32 2.4Z"/>
+  <path fill="#fcfcfa" clip-path="url(#drop)" d="M0 40.6Q8 37.4 16 40.6T32 40.6T48 40.6T64 40.6V66H0Z"/>
+  <circle cx="25.6" cy="46.2" r="2" fill="#2d2a2e"/><circle cx="38.4" cy="46.2" r="2" fill="#2d2a2e"/>
+  <path fill="none" stroke="#ab9df2" stroke-width="2.8" stroke-linecap="round" d="M24.4 51.6Q32 58.6 39.6 51.6"/>
+  <path fill="none" stroke="#ab9df2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M27.4 23.2A4.8 4.8 0 0 1 36.8 24.4C36.8 28 27.4 30.6 27.2 34.8H37.4"/>
+</svg>
