@@ -1,6 +1,6 @@
 {
  ".github/workflows/build-firmware.yml": 53,
- ".github/workflows/build-openwrt.yml": 26,
+ ".github/workflows/build-openwrt.yml": 28,
  ".github/workflows/check.yml": 14,
  ".github/workflows/sync-milkflint4.yml": 166,
  ".github/workflows/vm-test.yml": 17,
@@ -37,10 +37,8 @@
  "milkflint/ui/src/features/vlans/model.ts": 4,
  "milkflint/ui/src/features/vlans/page.tsx": 12,
  "milkflint/ui/src/features/vlans/vlan-dialog.tsx": 2,
- "milkflint/ui/src/features/why-slow/page.tsx": 47,
  "milkflint/ui/src/features/wifi-guest/settings.tsx": 4,
  "milkflint/ui/src/features/wifi/mlo-card.tsx": 2,
- "milkflint/ui/tests/browser/why-slow.test.tsx": 11,
  "milkflint/ui/tests/brume-2.test.ts": 110,
  "milkflint/ui/tests/brume2-ports.ts": 5,
  "milkflint/ui/tests/device.test.ts": 5,
