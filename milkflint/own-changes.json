@@ -2,7 +2,7 @@
  ".github/workflows/build-firmware.yml": 53,
  ".github/workflows/build-openwrt.yml": 28,
  ".github/workflows/check.yml": 14,
- ".github/workflows/sync-milkflint4.yml": 166,
+ ".github/workflows/sync-milkflint4.yml": 173,
  ".github/workflows/vm-test.yml": 17,
  ".vscode/settings.json": 11,
  "media/banner.svg": 28,
@@ -47,6 +47,8 @@
  "milkflint/ui/tests/schedules-model.test.ts": 11,
  "milkflint/ui/tests/schedules-scripts.test.ts": 18,
  "milkflint/ui/tests/upgrade-keep.test.ts": 69,
+ "milkflint/upstream-accepted.txt": 15,
+ "milkflint/upstream-watch.txt": 15,
  "milkflint/vm-tests/build-images.sh": 23,
  "milkflint/vm-tests/untested.txt": 18,
  "milkflint/vm-tests/vm-config.py": 35,
@@ -66,6 +68,6 @@
  "scripts/release-prep.py": 7,
  "scripts/require-green-check.py": 20,
  "scripts/sync-from-milkflint4.py": 267,
- "scripts/upstream-watch.py": 0,
+ "scripts/upstream-watch.py": 57,
  "scripts/workflow-step.py": 0
 }
