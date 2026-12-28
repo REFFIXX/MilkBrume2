@@ -148,6 +148,8 @@ export interface SqmData {
   queue: Section | undefined;
   /** the queue has an interface (the form shows the WAN port when it hasn't) */
   interfaceSet: boolean;
+  /** the queue is on a port of the home network, where downloads and uploads are the other way round */
+  lanPort: boolean;
   iqdiscOpts: string | undefined;
   eqdiscOpts: string | undefined;
   milkflint: Section[];
@@ -217,6 +219,14 @@ export interface SqmSources {
   /** wan's protocol */
   wanProto: string | undefined;
   devices: string[];
+  /** the ports of the bridges */
+  lanPorts?: string[];
+}
+
+/** The queue that sqm-scripts brings, as it came: nobody chose its port. */
+function isExample(queue: Section | undefined): boolean {
+  const saved = [queue?.['.name'], ...['interface', 'download', 'upload'].map((key) => str(queue, key))];
+  return saved.join(' ') === 'eth1 eth1 85000 10000' && !bool(queue, 'enabled');
 }
 
 /** The internet's queue in sqm's config: Guest Wi-Fi's speed limits and the VPN's queue are queues too. */
@@ -225,14 +235,16 @@ export function internetQueue(sqm: readonly Section[] | undefined): Section | un
 }
 
 /** The page's data from the router's configs. */
-export function sqmData({ sqm, firewall, milkflint, wanDevice, wanProto, devices }: SqmSources): SqmData {
+export function sqmData({ sqm, firewall, milkflint, wanDevice, wanProto, devices, lanPorts = [] }: SqmSources): SqmData {
   const queue = internetQueue(sqm);
   const defaults = firewall.find((s) => s['.type'] === 'defaults');
   const cake = milkflint?.find((s) => s['.name'] === 'cake');
   // PPPoE's session device is there only while it's connected
   const pppoe = wanProto !== 'pppoe' ? undefined : isPppoeDevice(wanDevice) ? wanDevice : pppoeDevice('wan');
   const wan = pppoe ?? wanDevice;
-  const device = str(queue, 'interface') ?? wan ?? 'eth0';
+  // sqm-scripts comes with an example for eth1, which on many routers is a LAN port
+  const saved = isExample(queue) && wan !== undefined ? undefined : str(queue, 'interface');
+  const device = saved ?? wan ?? 'eth0';
   const link = presetOf(queue, device);
 
   const form: SqmForm = {
@@ -284,7 +296,8 @@ export function sqmData({ sqm, firewall, milkflint, wanDevice, wanProto, devices
           },
     installed: sqm !== undefined,
     queue,
-    interfaceSet: str(queue, 'interface') !== undefined,
+    interfaceSet: saved !== undefined,
+    lanPort: bool(queue, 'enabled') && device !== wan && lanPorts.includes(device),
     iqdiscOpts: str(queue, 'iqdisc_opts'),
     eqdiscOpts: str(queue, 'eqdisc_opts'),
     mpu: str(queue, 'tcMPU'),
