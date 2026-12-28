@@ -38,7 +38,7 @@ newest=$!
 # it writes the router's network and sqm, so it has an OpenWrt of its own too
 in_openwrt 'ash /tests/sqm-port.sh /usr/libexec/milkflint/sqm-uci-defaults' >"$root/sqm" 2>&1 &
 sqm=$!
-in_openwrt 'ash /tests/plugins.sh && ucode /tests/bad-input.uc && ucode /tests/pause-race.uc && ucode /tests/history.uc && ucode /tests/terminal.uc && ash /tests/cloudflared.sh && ash /tests/packages.sh && ash /tests/adguardhome.sh && ucode /tests/address.uc && ucode /tests/geo.uc && PATH=/tmp/mesh-bin:$PATH ucode /tests/mesh-status.uc /tmp/mesh-bin'
+in_openwrt 'ash /tests/plugins.sh && ucode /tests/bad-input.uc && ucode /tests/pause-race.uc && ucode /tests/history.uc && ucode /tests/terminal.uc && ash /tests/cloudflared.sh && ash /tests/packages.sh && ash /tests/adguardhome.sh && ucode /tests/adguard-lookups.uc && ucode /tests/address.uc && ucode /tests/own-files.uc && ucode /tests/dns-allowed.uc && ucode /tests/geo.uc && PATH=/tmp/mesh-bin:$PATH ucode /tests/mesh-status.uc /tmp/mesh-bin'
 code=0
 wait "$newest" || code=$?
 wait "$sqm" || code=$?
