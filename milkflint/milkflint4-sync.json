@@ -1,5 +1,5 @@
 {
-  "commit": "v3.2.12",
+  "commit": "f649d365314b1f986fdc522bbcd9e351e03dd013",
   "words": [
     ["MilkFlint4", "MilkBrume2"],
     ["milkflint4", "milkbrume2"],
@@ -37,6 +37,7 @@
     "scripts/projects.py",
     "milkflint/milkflint4-sync.json",
     "milkflint/own-changes.json",
+    ".claude/rules",
     "milkflint/router.json",
     "package/milkflint/milkflint-ui/files/features/airtime/init",
     "package/milkflint/milkflint-ui/files/features/airtime/uci-defaults",
