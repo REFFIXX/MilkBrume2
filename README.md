@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **MilkBrume2 is now [LinkWRT](https://github.com/REFFIXX/LinkWRT).** The same firmware with a more professional name and look, and one home for all five routers. New versions come only there.
+>
+> **Your settings come along.** Get the `sysupgrade.bin` for your Brume 2 from [LinkWRT 4.0.0](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.0-gl-mt2500), open **System → Upgrade**, choose the file, and leave Keep settings on. A Brume 2 is one of two models: [look first](https://github.com/REFFIXX/LinkWRT#which-brume-2). Everything here stays online.
+
 <p align="center">
   <img src="media/banner.svg" width="100%" alt="MilkBrume2. The Brume 2, unlocked. For the GL-MT2500 and MT2500A: the quiet gateway. Now in beta.">
 </p>
